@@ -1,0 +1,15 @@
+# Windows / editor
+Thumbs.db
+Desktop.ini
+.vscode/
+*.log
+
+# Local runtime state
+session.json
+MinecraftLauncher.pid
+
+# Installer build output
+Output/
+Installer/Output/
+*.tmp
+*.bak

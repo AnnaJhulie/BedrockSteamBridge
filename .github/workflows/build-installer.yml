@@ -1,0 +1,55 @@
+name: Build Windows installer
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - '**.ps1'
+      - '**.iss'
+      - 'README.md'
+      - 'LICENSE'
+      - '.github/workflows/build-installer.yml'
+  pull_request:
+    paths:
+      - '**.ps1'
+      - '**.iss'
+      - 'README.md'
+      - 'LICENSE'
+      - '.github/workflows/build-installer.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Compile installer
+        shell: pwsh
+        run: |
+          $candidates = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 7\ISCC.exe",
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+          )
+          $compiler = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $compiler) {
+            throw "ISCC.exe was not found after installing Inno Setup."
+          }
+          & $compiler ".\Installer\BedrockSteamBridge.iss"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup failed with exit code $LASTEXITCODE."
+          }
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BedrockSteamBridge-Windows-Installer
+          path: Output/BedrockSteamBridge-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 30
